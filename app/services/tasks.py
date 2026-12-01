@@ -1,12 +1,23 @@
+import json
+import logging
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
+from app.db.redis import redis_client
 from app.models.tasks import TaskORM
-from app.schemas.tasks import TaskUpdateSchema
+from app.schemas.tasks import TaskCreateSchema, TaskSchema, TaskUpdateSchema
 from app.repositories.tasks import TaskRepository
-from app.schemas.tasks import TaskCreateSchema
+
+
+logger = logging.getLogger("uvicorn.error")
 
 class TaskNotFoundError(Exception):
     ...
+
+
+def _tasks_cache_key(user_id: str) -> str:
+    return f"tasks:{user_id}"
 
 
 class TaskService:
@@ -15,8 +26,19 @@ class TaskService:
         self.repository = TaskRepository(db)
     
 
-    async def list_tasks(self, user_id: str) -> list[TaskORM]:
-        return await self.repository.get_all(user_id)
+    async def list_tasks(self, user_id: str) -> list[TaskSchema]:
+        key = _tasks_cache_key(user_id)
+        cached = await redis_client.get(key)
+        if cached is not None:
+            logger.info("tasks cache hit user_id=%s", user_id)
+            return [TaskSchema.model_validate(item) for item in json.loads(cached)]
+
+        logger.info('tasks cache miss user_id=%s', user_id)
+        tasks = await self.repository.get_all(user_id)
+        schemas = [TaskSchema.model_validate(task) for task in tasks]
+        payload = [item.model_dump(mode="json") for item in schemas]
+        await redis_client.set(key, json.dumps(payload), ex=settings.TASKS_CACHE_TTL_SECONDS)
+        return schemas
 
 
     async def create_task(self, payload: TaskCreateSchema, user_id: str) -> TaskORM:
@@ -26,6 +48,7 @@ class TaskService:
             user_id=user_id
         )
         await self.db.commit()
+        await redis_client.delete(_tasks_cache_key(user_id))
         return new_task
 
 
@@ -46,6 +69,7 @@ class TaskService:
             update_task.description = payload.description
 
         await self.db.commit()
+        await redis_client.delete(_tasks_cache_key(user_id))
         return update_task
 
 
@@ -56,3 +80,4 @@ class TaskService:
 
         await self.repository.delete(task=del_task)
         await self.db.commit()
+        await redis_client.delete(_tasks_cache_key(user_id))
