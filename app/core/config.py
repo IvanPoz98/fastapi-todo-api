@@ -25,4 +25,7 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://127.0.0.1:6379/0"
     TASKS_CACHE_TTL_SECONDS: int = 60
 
+    RABBITMQ_URL: str = "amqp://guest:guest@127.0.0.1:5672/"
+    
+
 settings = Settings()
