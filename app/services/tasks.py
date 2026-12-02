@@ -3,6 +3,7 @@ import logging
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.rabbit import publish_task_created
 from app.core.config import settings
 from app.db.redis import redis_client
 from app.models.tasks import TaskORM
@@ -49,6 +50,7 @@ class TaskService:
         )
         await self.db.commit()
         await redis_client.delete(_tasks_cache_key(user_id))
+        await publish_task_created(new_task.id)
         return new_task
 
 
