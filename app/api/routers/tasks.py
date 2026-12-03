@@ -30,7 +30,7 @@ async def update_task(id: str,
     try:
         return await task_service.update_task(id, payload, current_user.id)
     except TaskNotFoundError:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Task not found')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Задача не найдена')
 
 @router.delete('/{id}', status_code=status.HTTP_204_NO_CONTENT)
 async def delete_task(id: str, 
@@ -40,4 +40,4 @@ async def delete_task(id: str,
     try:
         return await task_service.delete_task(id, current_user.id)
     except TaskNotFoundError:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Task not found')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Задача не найдена')

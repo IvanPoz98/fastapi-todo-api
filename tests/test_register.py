@@ -10,12 +10,12 @@ class FakeAuthService:
 
 def test_duplicate_email_returns_400() -> None:
     app.dependency_overrides[get_auth_service] = lambda: FakeAuthService()
-    client = TestClient(app)
-
-    response = client.post(
-        "/auth/register",
-        json={"email": "taken@example.com", "password": "secret"}
-    )
-
-    assert response.status_code == 400
-    app.dependency_overrides.clear()
+    try:
+        client = TestClient(app)
+        response = client.post(
+            "/auth/register",
+            json={"email": "taken@example.com", "password": "secret"},
+        )
+        assert response.status_code == 400
+    finally:
+        app.dependency_overrides.clear()

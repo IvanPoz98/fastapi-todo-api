@@ -1,28 +1,29 @@
 # Todo API
 
-Async REST API для задач на **FastAPI + PostgreSQL + SQLAlchemy 2.0 + Alembic**.
-
-Проект сделан со слоистой архитектурой.
+Асинхронный сервис задач: регистрация, JWT, список задач только своего пользователя, кэш списка в Redis и событие о новой задаче в RabbitMQ.
 
 ## Стек
 
 - Python 3.12+
 - FastAPI
-- PostgreSQL 16
-- SQLAlchemy 2.0 (AsyncSession)
-- Alembic
+- PostgreSQL 16, SQLAlchemy 2.0 (AsyncSession), Alembic
+- Redis, RabbitMQ
+- Pydantic v2
+- Pytest
 - Docker Compose
-- Pydantic v2 / pydantic-settings
 
 ## Архитектура
 
 ```text
 HTTP request
-  → api/routers      (валидация, HTTP)
-  → Depends          (сессия + сервис)
-  → services         (бизнес-логика, commit)
-  → repositories     (работа с БД)
+  → api/routers      (схема, код ответа)
+  → Depends          (сессия, текущий пользователь, сервис)
+  → services         (правила, commit, ошибки домена)
+  → repositories     (SQL)
   → PostgreSQL
+
+Список задач читается из Redis, если ключ tasks:{user_id} ещё жив.
+Создание задачи после commit публикует событие task_created в RabbitMQ.
 ```
 
 ## Структура
@@ -30,14 +31,17 @@ HTTP request
 ```text
 app/
   api/           # routers, dependencies
-  core/          # settings
-  db/            # engine, session
+  core/          # settings, пароль, JWT
+  db/            # Postgres, Redis, RabbitMQ
   models/        # SQLAlchemy ORM
   repositories/  # data access
   schemas/       # Pydantic schemas
   services/      # business logic
+  workers/       # consumer очереди task_created
   main.py
-alembic/         # migrations
+frontend/        # страница входа и список задач
+tests/
+alembic/
 docker-compose.yml
 ```
 
@@ -64,7 +68,6 @@ source .venv/Scripts/activate
 
 ```bash
 pip install -r requirements.txt
-pip install asyncpg alembic sqlalchemy pydantic-settings
 ```
 
 ### 4. Настроить окружение
@@ -75,13 +78,13 @@ cp .env.example app/.env
 
 При необходимости поправь значения в `app/.env`.
 
-### 5. Поднять Postgres
+### 5. Поднять Postgres, Redis и RabbitMQ
 
 ```bash
 docker compose up -d
 ```
 
-База будет на `localhost:5439`.
+Postgres с хоста доступен на порту `5439`. Redis — `6379`, RabbitMQ — `5672`, панель RabbitMQ — http://127.0.0.1:15672 (`guest` / `guest`).
 
 ### 6. Применить миграции
 
@@ -96,16 +99,27 @@ uvicorn app.main:app --reload
 ```
 
 - Swagger: http://127.0.0.1:8000/docs
-- OpenAPI: http://127.0.0.1:8000/openapi.json
+- Страница: в другом терминале `python -m http.server 3000 --directory frontend`, затем http://localhost:3000
+
+Задачи без заголовка `Authorization: Bearer <token>` не открываются. Токен выдают `POST /auth/register` и `POST /auth/login`.
+
+С телефона в той же сети открой `http://<IP-компьютера>:3000`. Этот адрес добавь в `CORS_ORIGINS` в `app/.env` и запусти API так:
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
 
 ## API
 
 | Метод | URL | Описание |
 |------|-----|----------|
-| GET | `/tasks` | Список задач |
+| POST | `/auth/register` | Регистрация, ответ 201 и токен. Занятая почта — 400 |
+| POST | `/auth/login` | Вход. Неверные данные — 401 |
+| GET | `/auth/me` | Текущий пользователь |
+| GET | `/tasks` | Список задач текущего пользователя |
 | POST | `/tasks` | Создать задачу |
-| PATCH | `/tasks/{id}` | Обновить задачу |
-| DELETE | `/tasks/{id}` | Удалить задачу |
+| PATCH | `/tasks/{id}` | Обновить свою задачу. Чужая — 404 |
+| DELETE | `/tasks/{id}` | Удалить свою задачу. Чужая — 404 |
 
 Пример создания:
 
@@ -114,6 +128,18 @@ uvicorn app.main:app --reload
   "title": "Изучить FastAPI",
   "description": "Слои, Depends, async SQLAlchemy"
 }
+```
+
+## Тесты
+
+```bash
+pytest
+```
+
+## Воркер
+
+```bash
+python -m app.workers.consume_task_created
 ```
 
 ## Миграции

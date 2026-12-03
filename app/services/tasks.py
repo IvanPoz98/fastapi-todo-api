@@ -50,7 +50,10 @@ class TaskService:
         )
         await self.db.commit()
         await redis_client.delete(_tasks_cache_key(user_id))
-        await publish_task_created(new_task.id)
+        try:
+            await publish_task_created(new_task.id)
+        except Exception:
+            logger.exception("task saved, but the event was not published task_id=%s", new_task.id)
         return new_task
 
 
