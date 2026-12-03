@@ -14,7 +14,7 @@ async def user_register(payload: UserCreateSchema, auth_service: AuthService = D
     try:
         return await auth_service.register(payload)
     except EmailAlreadyExistsError:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='The email is taken.')
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Эта почта уже занята.')
 
 
 @router.post('/login', status_code=status.HTTP_200_OK, response_model=TokenSchema)
@@ -22,7 +22,7 @@ async def user_login(payload: UserLoginSchema, auth_service: AuthService = Depen
     try:
         return await auth_service.login(payload)
     except InvalidCredentialsError:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Invalid login or password')
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Неверная почта или пароль')
 
 
 @router.get("/me", response_model=UserSchema)

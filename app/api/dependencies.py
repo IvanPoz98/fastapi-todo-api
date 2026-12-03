@@ -1,5 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError
 
@@ -10,7 +10,19 @@ from app.models.user import UserORM
 from app.repositories.users import UserRepository
 from app.services.auth import AuthService
 
-security_schema = HTTPBearer()
+class BearerAuth(HTTPBearer):
+    async def __call__(self, request: Request) -> HTTPAuthorizationCredentials | None:
+        try:
+            return await super().__call__(request)
+        except HTTPException as exc:
+            if exc.detail == "Not authenticated":
+                exc.detail = "Нужно войти"
+            elif exc.detail == "Invalid authentication credentials":
+                exc.detail = "Нужно войти"
+            raise
+
+
+security_schema = BearerAuth()
 
 
 async def get_task_service(session: AsyncSession = Depends(get_db)):
@@ -32,14 +44,14 @@ async def get_current_user(
     except (JWTError, ValueError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired token",
+            detail="Недействительный или просроченный токен",
         )
 
     user = await UserRepository(session).get_by_id(user_id)
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="user not found",
+            detail="Пользователь не найден",
         )
 
     return user

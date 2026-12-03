@@ -17,9 +17,9 @@ class FakeTaskService:
 def test_foreign_task_return_404() -> None:
     app.dependency_overrides[get_current_user] = lambda: FakeUser()
     app.dependency_overrides[get_task_service] = lambda: FakeTaskService()
-    client = TestClient(app)
-
-    response = client.delete("/tasks/foreign-task-id")
-
-    assert response.status_code == 404
-    app.dependency_overrides.clear()
+    try:
+        client = TestClient(app)
+        response = client.delete("/tasks/foreign-task-id")
+        assert response.status_code == 404
+    finally:
+        app.dependency_overrides.clear()

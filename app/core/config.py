@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     TASKS_CACHE_TTL_SECONDS: int = 60
 
     RABBITMQ_URL: str = "amqp://guest:guest@127.0.0.1:5672/"
+    CORS_ORIGINS: str = "http://localhost:3000"
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [item.strip() for item in self.CORS_ORIGINS.split(",") if item.strip()]
     
 
 settings = Settings()
