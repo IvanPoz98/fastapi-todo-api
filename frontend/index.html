@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Дела</title>
+  <style>
+    :root {
+      --bg: #f3efe7;
+      --card: #fffdf9;
+      --ink: #1f1a14;
+      --muted: #6f675e;
+      --line: #e4dcd0;
+      --accent: #2c6b4a;
+      --accent-dark: #215338;
+      --danger: #8d3a32;
+      --danger-bg: #f8ecea;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at top, #faf7f2 0, transparent 28rem),
+        var(--bg);
+      color: var(--ink);
+      font: 16px/1.45 "Segoe UI", sans-serif;
+    }
+
+    body.authed {
+      place-items: start center;
+      padding: 2.5rem 1rem 3rem;
+    }
+
+    .frame { width: min(34rem, 100%); }
+
+    .banner {
+      margin: 0 0 0.75rem;
+      padding: 0.7rem 0.85rem;
+      border-radius: 10px;
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .auth, .board {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 16px 40px rgba(60, 42, 20, 0.06);
+    }
+
+    .auth { padding: 1.75rem 1.5rem 1.4rem; }
+
+    .mark {
+      width: 2.25rem;
+      height: 2.25rem;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: var(--accent);
+      color: white;
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 0.85rem 0 0.2rem;
+      font-size: 1.7rem;
+      letter-spacing: -0.03em;
+    }
+
+    .lead { margin: 0 0 1.25rem; color: var(--muted); }
+
+    label {
+      display: block;
+      margin-bottom: 0.75rem;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    input[type="email"],
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      margin-top: 0.3rem;
+      padding: 0.7rem 0.75rem;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: white;
+      color: var(--ink);
+      font: inherit;
+    }
+
+    input:focus {
+      outline: 2px solid #cfe3d6;
+      border-color: var(--accent);
+    }
+
+    button { font: inherit; cursor: pointer; }
+
+    .primary {
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+    }
+
+    .primary:hover { background: var(--accent-dark); }
+
+    .auth .primary {
+      width: 100%;
+      margin-top: 0.35rem;
+      padding: 0.75rem 1rem;
+    }
+
+    .switch {
+      margin: 0.9rem 0 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .text-btn {
+      border: 0;
+      padding: 0;
+      background: none;
+      color: var(--accent-dark);
+      font-weight: 600;
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 700;
+    }
+
+    .who {
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 400;
+    }
+
+    .ghost {
+      border: 1px solid var(--line);
+      background: transparent;
+      border-radius: 999px;
+      padding: 0.4rem 0.8rem;
+      color: var(--ink);
+    }
+
+    .board { padding: 0.35rem 0.35rem 0.2rem; }
+
+    .composer {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.7rem;
+    }
+
+    .composer input { margin: 0; }
+
+    .composer .primary {
+      width: auto;
+      margin: 0;
+      padding: 0 1rem;
+    }
+
+    .meta {
+      margin: 0;
+      padding: 0 0.9rem 0.45rem;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    ul { list-style: none; margin: 0; padding: 0; }
+
+    li {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 0.75rem;
+      align-items: center;
+      padding: 0.8rem 0.9rem;
+      border-top: 1px solid var(--line);
+    }
+
+    li input[type="checkbox"] {
+      width: 1.05rem;
+      height: 1.05rem;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    .title { overflow-wrap: anywhere; }
+
+    .done .title {
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
+    .icon-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 0.25rem 0.45rem;
+    }
+
+    .icon-btn:hover {
+      color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .empty {
+      margin: 0;
+      padding: 1.4rem 1rem 1.5rem;
+      text-align: center;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="frame">
+    <p id="message" class="banner" hidden></p>
+
+    <section id="auth" class="auth">
+      <div class="mark" aria-hidden="true">Д</div>
+      <h1>Дела</h1>
+      <p class="lead">Список задач, привязанный к вашему аккаунту.</p>
+      <form id="login-form">
+        <label>Почта
+          <input id="email" type="email" autocomplete="username" required>
+        </label>
+        <label>Пароль
+          <input id="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button type="submit" class="primary">Войти</button>
+      </form>
+      <p class="switch">Нет аккаунта?
+        <button type="button" id="register" class="text-btn">Зарегистрироваться</button>
+      </p>
+    </section>
+
+    <section id="tasks" hidden>
+      <header class="top">
+        <div class="brand">
+          <div class="mark" aria-hidden="true">Д</div>
+          <div>
+            Дела
+            <div id="account" class="who"></div>
+          </div>
+        </div>
+        <button type="button" id="logout" class="ghost">Выйти</button>
+      </header>
+      <div class="board">
+        <form id="task-form" class="composer">
+          <input id="title" type="text" placeholder="Что нужно сделать?" required>
+          <button type="submit" class="primary">Добавить</button>
+        </form>
+        <p id="count" class="meta"></p>
+        <p id="empty" class="empty" hidden>Пока пусто. Добавьте первую задачу.</p>
+        <ul id="task-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API = "http://" + window.location.hostname + ":8000";
+    const message = document.querySelector("#message");
+    const auth = document.querySelector("#auth");
+    const loginForm = document.querySelector("#login-form");
+    const tasksSection = document.querySelector("#tasks");
+    const taskList = document.querySelector("#task-list");
+    const empty = document.querySelector("#empty");
+    const count = document.querySelector("#count");
+    const account = document.querySelector("#account");
+
+    function token() {
+      return localStorage.getItem("access_token");
+    }
+
+    function showMessage(text) {
+      message.hidden = text === "";
+      message.textContent = text;
+    }
+
+    function taskCountLabel(total) {
+      const mod10 = total % 10;
+      const mod100 = total % 100;
+      if (mod10 === 1 && mod100 !== 11) {
+        return total + " задача";
+      }
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+        return total + " задачи";
+      }
+      return total + " задач";
+    }
+
+    async function api(path, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (options.body) {
+        headers["Content-Type"] = "application/json";
+      }
+      if (token()) {
+        headers.Authorization = "Bearer " + token();
+      }
+      const response = await fetch(API + path, { ...options, headers });
+      if (!response.ok) {
+        let detail = "Ошибка " + response.status;
+        try {
+          const body = await response.json();
+          if (typeof body.detail === "string") {
+            detail = body.detail;
+          } else if (Array.isArray(body.detail)) {
+            detail = body.detail.map((item) => item.msg).filter(Boolean).join(". ");
+          }
+        } catch (error) {
+          detail = "Ошибка " + response.status;
+        }
+        throw new Error(detail || "Ошибка " + response.status);
+      }
+      if (response.status === 204) {
+        return null;
+      }
+      return response.json();
+    }
+
+    function showLogin() {
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("user_email");
+      document.body.classList.remove("authed");
+      auth.hidden = false;
+      tasksSection.hidden = true;
+      account.textContent = "";
+      taskList.replaceChildren();
+      empty.hidden = true;
+      count.textContent = "";
+    }
+
+    async function loadTasks() {
+      const tasks = await api("/tasks");
+      taskList.replaceChildren();
+      empty.hidden = tasks.length !== 0;
+      count.textContent = tasks.length ? taskCountLabel(tasks.length) : "";
+      for (const task of tasks) {
+        const item = document.createElement("li");
+        if (task.completed) {
+          item.className = "done";
+        }
+        const toggle = document.createElement("input");
+        toggle.type = "checkbox";
+        toggle.checked = task.completed;
+        toggle.setAttribute("aria-label", "Отметить задачу");
+        const title = document.createElement("span");
+        title.className = "title";
+        title.textContent = task.title;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "icon-btn";
+        remove.textContent = "Удалить";
+        toggle.addEventListener("change", async () => {
+          try {
+            await api("/tasks/" + task.id, {
+              method: "PATCH",
+              body: JSON.stringify({ completed: toggle.checked }),
+            });
+            showMessage("");
+            await loadTasks();
+          } catch (error) {
+            showMessage(error.message);
+          }
+        });
+        remove.addEventListener("click", async () => {
+          try {
+            await api("/tasks/" + task.id, { method: "DELETE" });
+            showMessage("");
+            await loadTasks();
+          } catch (error) {
+            showMessage(error.message);
+          }
+        });
+        item.append(toggle, title, remove);
+        taskList.append(item);
+      }
+    }
+
+    async function showTasks() {
+      account.textContent = localStorage.getItem("user_email") || "";
+      document.body.classList.add("authed");
+      auth.hidden = true;
+      tasksSection.hidden = false;
+      try {
+        await loadTasks();
+      } catch (error) {
+        showLogin();
+        showMessage(error.message);
+      }
+    }
+
+    async function saveToken(path) {
+      if (!loginForm.reportValidity()) {
+        return;
+      }
+      const email = document.querySelector("#email").value;
+      const data = await api(path, {
+        method: "POST",
+        body: JSON.stringify({
+          email: email,
+          password: document.querySelector("#password").value,
+        }),
+      });
+      localStorage.setItem("access_token", data.access_token);
+      localStorage.setItem("user_email", email);
+      showMessage("");
+      await showTasks();
+    }
+
+    loginForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      try {
+        await saveToken("/auth/login");
+      } catch (error) {
+        showMessage(error.message);
+      }
+    });
+
+    document.querySelector("#register").addEventListener("click", async () => {
+      try {
+        await saveToken("/auth/register");
+      } catch (error) {
+        showMessage(error.message);
+      }
+    });
+
+    document.querySelector("#task-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const title = document.querySelector("#title");
+      try {
+        await api("/tasks", {
+          method: "POST",
+          body: JSON.stringify({ title: title.value }),
+        });
+        title.value = "";
+        showMessage("");
+        await loadTasks();
+      } catch (error) {
+        showMessage(error.message);
+      }
+    });
+
+    document.querySelector("#logout").addEventListener("click", () => {
+      showMessage("");
+      showLogin();
+    });
+
+    if (token()) {
+      showTasks();
+    }
+  </script>
+</body>
+</html>

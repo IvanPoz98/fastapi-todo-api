@@ -10,11 +10,12 @@ class FakeAuthService:
 
 def test_wrong_password_returns_401() -> None:
     app.dependency_overrides[get_auth_service] = lambda: FakeAuthService()
-    client = TestClient(app)
-
-    response = client.post(
-        "/auth/login",
-        json={"email": "user@example.com", "password": "wrong"},
-    )
-    assert response.status_code == 401
-    app.dependency_overrides.clear()
+    try:
+        client = TestClient(app)
+        response = client.post(
+            "/auth/login",
+            json={"email": "user@example.com", "password": "wrong"},
+        )
+        assert response.status_code == 401
+    finally:
+        app.dependency_overrides.clear()
